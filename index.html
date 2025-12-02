@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="sq">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Product CRUD</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+
+    h2 {
+      margin-bottom: 12px;
+    }
+
+    button {
+      padding: 6px 12px;
+      border: none;
+      background: #3b7ddd;
+      color: white;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #2f69bf;
+    }
+
+    .secondary {
+      background: #777;
+    }
+
+    .secondary:hover {
+      background: #555;
+    }
+
+    table {
+      width: 100%;
+      max-width: 900px;
+      border-collapse: collapse;
+      margin-top: 12px;
+      background: white;
+    }
+
+    th, td {
+      border: 1px solid #ccc;
+      padding: 8px;
+    }
+
+    th {
+      background: #eee;
+    }
+
+    #formBox {
+      max-width: 500px;
+      background: white;
+      padding: 15px;
+      border-radius: 6px;
+      margin: 15px 0;
+      display: none;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    label {
+      display: block;
+      margin-top: 10px;
+      font-size: 14px;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      width: 100%;
+      padding: 7px;
+      margin-top: 4px;
+      box-sizing: border-box;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+
+    .actions button {
+      margin-right: 6px;
+      padding: 5px 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Product List</h2>
+
+  <button onclick="toggleForm()">Add Product</button>
+  <button class="secondary" onclick="toggleTable()">Show/Hide Table</button>
+
+  <div id="formBox">
+    <h3 id="formTitle">Add Product</h3>
+
+    <label>Product Name
+      <input id="name" type="text" />
+    </label>
+
+    <label>Description
+      <input id="desc" type="text" />
+    </label>
+
+    <label>Quantity
+      <input id="qty" type="number" min="0" value="1" />
+    </label>
+
+    <label>Price
+      <input id="price" type="number" min="0" value="0" />
+    </label>
+
+    <div style="margin-top:12px;">
+      <button onclick="saveProduct()">Save</button>
+      <button class="secondary" onclick="cancelForm()">Cancel</button>
+    </div>
+  </div>
+
+  <table id="productTableWrap">
+    <thead>
+      <tr>
+        <th>Product</th>
+        <th>Description</th>
+        <th>Qty</th>
+        <th>Price</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="productTable"></tbody>
+  </table>
+<script>
+  let editingRow = null;
+
+  function toggleForm() {
+    const f = document.getElementById('formBox');
+    f.style.display = (f.style.display === 'none' || f.style.display === '') ? 'block' : 'none';
+    if (f.style.display === 'block') clearForm();
+  }
+
+  function openAddForm() {
+    editingRow = null;
+    document.getElementById('formTitle').textContent = 'Add Product';
+    document.getElementById('formBox').style.display = 'block';
+    clearForm();
+  }
+
+  function openEditForm(tr) {
+    editingRow = tr;
+
+    document.getElementById('formTitle').textContent = 'Edit Product';
+    document.getElementById('formBox').style.display = 'block';
+
+    document.getElementById('name').value = tr.cells[0].textContent;
+    document.getElementById('desc').value = tr.cells[1].textContent;
+    document.getElementById('qty').value = tr.cells[2].textContent;
+
+    const priceText = tr.cells[3].textContent.replace(/\D/g, '');
+    document.getElementById('price').value = priceText;
+  }
+
+  function cancelForm() {
+    document.getElementById('formBox').style.display = 'none';
+    clearForm();
+    editingRow = null;
+  }
+
+  function clearForm() {
+    document.getElementById('name').value = '';
+    document.getElementById('desc').value = '';
+    document.getElementById('qty').value = 1;
+    document.getElementById('price').value = 0;
+  }
+
+  function saveProduct() {
+    const nameVal = document.getElementById('name').value.trim();
+    const descVal = document.getElementById('desc').value.trim();
+    const qtyVal = Number(document.getElementById('qty').value);
+    const priceVal = Number(document.getElementById('price').value);
+
+    if (!nameVal) {
+      alert('Enter product name.');
+      return;
+    }
+
+    const product = { 
+      name: nameVal,
+      desc: descVal,
+      qty: qtyVal,
+      price: priceVal
+    };
+
+    if (editingRow) {
+      updateRow(editingRow, product);
+    } else {
+      addRow(product);
+    }
+
+    cancelForm();
+  }
+
+  function addRow(product) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${product.name}</td>
+      <td>${product.desc}</td>
+      <td>${product.qty}</td>
+      <td>${formatPrice(product.price)}</td>
+      <td class="actions">
+        <button onclick="editRow(this)">Edit</button>
+        <button onclick="deleteRow(this)" class="secondary">Delete</button>
+      </td>
+    `;
+    document.getElementById('productTable').appendChild(tr);
+  }
+
+  function updateRow(tr, product) {
+    tr.cells[0].textContent = product.name;
+    tr.cells[1].textContent = product.desc;
+    tr.cells[2].textContent = product.qty;
+    tr.cells[3].textContent = formatPrice(product.price);
+  }
+
+  function editRow(btn) {
+    openEditForm(btn.closest('tr'));
+  }
+
+  function deleteRow(btn) {
+    const tr = btn.closest('tr');
+    if (confirm(`Delete "${tr.cells[0].textContent}"?`)) {
+      tr.remove();
+      if (editingRow === tr) cancelForm();
+    }
+  }
+
+  function toggleTable() {
+    const table = document.getElementById('productTableWrap');
+    table.style.display = table.style.display === 'none' ? '' : 'none';
+  }
+
+  function formatPrice(n) {
+    return n.toLocaleString() + ' €';
+  }
+
+  // Product list now starts EMPTY!
+</script>
+
+
+
+
+</body>
+</html>
